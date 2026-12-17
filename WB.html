@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Расчёт</title>
+<style>
+  :root{
+    --bg:#0a0a0f;
+    --panel:#141420;
+    --panel-2:#1b1b2b;
+    --purple:#8b5cf6;
+    --purple-bright:#a78bfa;
+    --purple-dim:#5b21b6;
+    --text:#e5e5f0;
+    --muted:#8a8aa3;
+    --border:#2a2a3f;
+    --green:#22c55e;
+    --red:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(139,92,246,.18), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgba(139,92,246,.14), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    padding:24px;
+  }
+  .app{
+    width:100%;
+    min-height:calc(100vh - 48px);
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:24px;
+  }
+  .col-left, .col-right{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:20px;
+    padding:32px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(139,92,246,.08);
+    display:flex;
+    flex-direction:column;
+  }
+  h1{
+    font-size:28px;
+    font-weight:700;
+    margin-bottom:6px;
+    background:linear-gradient(90deg,var(--purple-bright),var(--purple));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .subtitle{color:var(--muted);font-size:13px;margin-bottom:26px}
+
+  .inputs{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    margin-bottom:26px;
+  }
+  .field{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:16px;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .field:focus-within{
+    border-color:var(--purple);
+    box-shadow:0 0 0 3px rgba(139,92,246,.15);
+  }
+  .field label{
+    display:block;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:var(--muted);
+    margin-bottom:8px;
+    font-weight:600;
+  }
+  .field input{
+    width:100%;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-size:22px;
+    font-weight:600;
+  }
+  .field input::placeholder{color:#3d3d55}
+  .field .unit{font-size:14px;color:var(--muted);font-weight:500;margin-left:4px;}
+
+  .field.calc{
+    background:linear-gradient(145deg, rgba(139,92,246,.12), rgba(139,92,246,.04));
+    border-color:rgba(139,92,246,.35);
+  }
+  .field.calc input{color:var(--purple-bright);cursor:default}
+  .field.calc .tag{
+    display:inline-block;
+    font-size:10px;
+    background:rgba(139,92,246,.2);
+    color:var(--purple-bright);
+    padding:2px 7px;
+    border-radius:6px;
+    margin-left:6px;
+    letter-spacing:.5px;
+    vertical-align:middle;
+  }
+
+  .expenses-title{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:var(--muted);
+    margin-bottom:12px;
+    font-weight:600;
+  }
+  .checks{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:10px;
+  }
+  .check{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:12px 14px;
+    cursor:pointer;
+    user-select:none;
+    transition:border-color .2s, background .2s;
+  }
+  .check:hover{border-color:var(--purple-dim)}
+  .check input{display:none}
+  .box{
+    width:20px;height:20px;
+    border-radius:6px;
+    border:2px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    transition:all .15s;
+    background:var(--panel);
+  }
+  .box svg{opacity:0;transition:opacity .15s;width:13px;height:13px}
+  .check input:checked + .box{
+    background:var(--purple);
+    border-color:var(--purple);
+  }
+  .check input:checked + .box svg{opacity:1}
+  .check .label{font-size:14px;font-weight:500}
+  .check .hint{font-size:11px;color:var(--muted);margin-left:auto}
+  .check.active{background:rgba(139,92,246,.08);border-color:rgba(139,92,246,.3)}
+
+  /* Правая колонка */
+  .col-right h2{
+    font-size:20px;
+    font-weight:700;
+    color:var(--purple-bright);
+    margin-bottom:20px;
+  }
+  table{
+    width:100%;
+    border-collapse:separate;
+    border-spacing:0 6px;
+    font-size:15px;
+  }
+  td{
+    padding:12px 14px;
+    background:var(--panel-2);
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+  }
+  td:first-child{
+    border-left:1px solid var(--border);
+    border-radius:12px 0 0 12px;
+    color:var(--muted);
+  }
+  td:last-child{
+    border-right:1px solid var(--border);
+    border-radius:0 12px 12px 0;
+    text-align:right;
+    font-weight:600;
+  }
+  tr.neg td:last-child{color:var(--red)}
+  tr.total td{
+    background:linear-gradient(145deg, rgba(139,92,246,.15), rgba(139,92,246,.05));
+    border-color:rgba(139,92,246,.35);
+    font-weight:700;
+  }
+  tr.total td:first-child{color:var(--text)}
+  tr.total td:last-child{color:var(--purple-bright);font-size:17px}
+  tr.profit td:last-child{color:var(--green)}
+  tr.profit.neg td:last-child{color:var(--red)}
+
+  .summary{
+    margin-top:20px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+  }
+  .card{
+    background:linear-gradient(145deg, rgba(139,92,246,.15), rgba(139,92,246,.05));
+    border:1px solid rgba(139,92,246,.35);
+    border-radius:14px;
+    padding:18px;
+  }
+  .card .res-label{
+    font-size:11px;text-transform:uppercase;letter-spacing:.5px;
+    color:var(--muted);margin-bottom:6px;font-weight:600;
+  }
+  .card .res-val{font-size:24px;font-weight:700;color:var(--purple-bright)}
+  .card .res-val.profit{color:var(--green)}
+  .card .res-val.loss{color:var(--red)}
+  .card .res-val.empty{color:var(--muted)}
+  .card .res-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+  @media(max-width:900px){
+    .app{grid-template-columns:1fr}
+    .inputs{grid-template-columns:1fr}
+    .summary{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ЛЕВАЯ КОЛОНКА -->
+  <div class="col-left">
+    <h1>Расчёт</h1>
+    <p class="subtitle">Расчёт чистой прибыли по розничной цене</p>
+
+    <div class="inputs">
+      <div class="field">
+        <label>Себестоимость</label>
+        <input type="number" id="cost" placeholder="0" min="0" step="any">
+        <span class="unit">₽</span>
+      </div>
+      <div class="field">
+        <label>Розничная цена</label>
+        <input type="number" id="retail" placeholder="0" min="0" step="any">
+        <span class="unit">₽</span>
+      </div>
+      <div class="field">
+        <label>Скидка <span class="tag">%</span></label>
+        <input type="number" id="discount" placeholder="0" min="0" max="100" step="any">
+        <span class="unit">%</span>
+      </div>
+      <div class="field calc">
+        <label>Клиентская цена <span class="tag">расчёт</span></label>
+        <input type="text" id="client" readonly placeholder="—">
+      </div>
+    </div>
+
+    <div class="expenses-title">Расходы</div>
+    <div class="checks">
+      <label class="check active">
+        <input type="checkbox" checked data-exp="commission">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="label">Комиссия</span>
+        <span class="hint">44%</span>
+      </label>
+      <label class="check active">
+        <input type="checkbox" checked data-exp="logistics">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="label">Логистика</span>
+        <span class="hint">50 ₽</span>
+      </label>
+      <label class="check active">
+        <input type="checkbox" checked data-exp="acquiring">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="label">Эквайринг</span>
+        <span class="hint">2%</span>
+      </label>
+      <label class="check active">
+        <input type="checkbox" checked data-exp="tax">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="label">Налог</span>
+        <span class="hint">6%</span>
+      </label>
+      <label class="check active">
+        <input type="checkbox" checked data-exp="packaging">
+        <span class="box"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+        <span class="label">Упаковка</span>
+        <span class="hint">4 ₽</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- ПРАВАЯ КОЛОНКА -->
+  <div class="col-right">
+    <h2>Результат</h2>
+    <table id="calcTable"></table>
+
+    <div class="summary">
+      <div class="card">
+        <div class="res-label">Чистая прибыль</div>
+        <div class="res-val empty" id="resProfit">—</div>
+        <div class="res-sub">с учётом себестоимости</div>
+      </div>
+      <div class="card">
+        <div class="res-label">Валовая прибыль</div>
+        <div class="res-val empty" id="resProfitNoCost">—</div>
+        <div class="res-sub">выручка минус расходы</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+
+  const inputs = ['cost','retail','discount'];
+  inputs.forEach(id => $(id).addEventListener('input', calculate));
+  document.querySelectorAll('.check input').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.check').classList.toggle('active', cb.checked);
+      calculate();
+    });
+  });
+
+  function calculate(){
+    const costRaw = $('cost').value.trim();
+    const retailRaw = $('retail').value.trim();
+    const discRaw = $('discount').value.trim();
+
+    const cost = parseFloat(costRaw) || 0;
+    const retail = parseFloat(retailRaw) || 0;
+    const disc = parseFloat(discRaw) || 0;
+
+    // Если розничная цена не введена — всё пусто
+    const hasData = retailRaw !== '';
+
+    if (!hasData) {
+      $('client').value = '—';
+      $('calcTable').innerHTML = '';
+      const p1 = $('resProfit');
+      p1.textContent = '—';
+      p1.className = 'res-val empty';
+      const p2 = $('resProfitNoCost');
+      p2.textContent = '—';
+      p2.className = 'res-val empty';
+      return;
+    }
+
+    const client = retail * (1 - disc/100);
+    $('client').value = client.toLocaleString('ru-RU', {maximumFractionDigits:2}) + ' ₽';
+
+    const checked = name => document.querySelector(`[data-exp="${name}"]`).checked;
+
+    const expenses = [];
+    let totalExp = 0;
+
+    if (checked('commission')){ const v = client * 0.44; expenses.push(['Комиссия (44%)', v]); totalExp += v; }
+    if (checked('logistics')){ expenses.push(['Логистика', 50]); totalExp += 50; }
+    if (checked('acquiring')){ const v = client * 0.02; expenses.push(['Эквайринг (2%)', v]); totalExp += v; }
+    if (checked('tax')){ const v = client * 0.06; expenses.push(['Налог (6%)', v]); totalExp += v; }
+    if (checked('packaging')){ expenses.push(['Упаковка', 4]); totalExp += 4; }
+
+    const profit = client - totalExp - cost;
+    const profitNoCost = client - totalExp;
+
+    // Таблица
+    const table = $('calcTable');
+    table.innerHTML = '';
+
+    const addRow = (k, v, cls='') => {
+      const tr = document.createElement('tr');
+      if (cls) tr.className = cls;
+      tr.innerHTML = `<td>${k}</td><td>${v}</td>`;
+      table.appendChild(tr);
+    };
+
+    addRow('Клиентская цена', fmt(client));
+    expenses.forEach(([k,v]) => addRow(k, '− ' + fmt(v), 'neg'));
+    addRow('Итого расходы', '− ' + fmt(totalExp), 'neg total');
+    addRow('Себестоимость', costRaw !== '' ? '− ' + fmt(cost) : '—', 'neg');
+    addRow('Прибыль', fmt(profit), profit >= 0 ? 'profit total' : 'profit neg total');
+
+    // Карточки
+    const p1 = $('resProfit');
+    if (costRaw === '') {
+      p1.textContent = '—';
+      p1.className = 'res-val empty';
+    } else {
+      p1.textContent = fmt(profit);
+      p1.className = 'res-val ' + (profit >= 0 ? 'profit' : 'loss');
+    }
+
+    const p2 = $('resProfitNoCost');
+    p2.textContent = fmt(profitNoCost);
+    p2.className = 'res-val ' + (profitNoCost >= 0 ? 'profit' : 'loss');
+  }
+
+  // Инициализация
+  calculate();
+</script>
+</body>
+</html>
